@@ -1,0 +1,24 @@
+// ---- geluid: alles gemaakt met WebAudio, geen bestanden ----
+const OPT={geluid:true,muziek:true,tril:true,snel:1};try{Object.assign(OPT,JSON.parse(localStorage.kw_opties||'{}'))}catch(e){}
+const bewaarOpt=()=>{try{localStorage.kw_opties=JSON.stringify(OPT)}catch(e){}};
+let AC=null,GU,GM_,RUIS;
+function geluidAan(){if(AC){if(AC.state=='suspended')AC.resume();return}try{AC=new(window.AudioContext||webkitAudioContext)}catch(e){return}const c=AC.createDynamicsCompressor();c.connect(AC.destination);GU=AC.createGain();GU.gain.value=.5;GU.connect(c);GM_=AC.createGain();GM_.gain.value=.16;GM_.connect(c);RUIS=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=RUIS.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+// toon en ruis zijn de twee bouwstenen
+function toon(f,l,o={}){const t=(o.op||AC.currentTime)+(o.na||0),q=AC.createOscillator(),g=AC.createGain();q.type=o.s||'triangle';q.frequency.setValueAtTime(f,t);if(o.naar)q.frequency.exponentialRampToValueAtTime(o.naar,t+l);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(o.v||.3,t+(o.in||.006));g.gain.exponentialRampToValueAtTime(.0001,t+l);q.connect(g).connect(o.uit||GU);q.start(t);q.stop(t+l+.02)}
+function ruis(l,f,o={}){const t=(o.op||AC.currentTime)+(o.na||0),q=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();q.buffer=RUIS;q.loop=true;b.type=o.s||'bandpass';b.frequency.setValueAtTime(f,t);if(o.naar)b.frequency.exponentialRampToValueAtTime(o.naar,t+l);b.Q.value=o.q||1;g.gain.setValueAtTime(o.v||.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+l);q.connect(b).connect(g).connect(o.uit||GU);q.start(t,Math.random()*.5);q.stop(t+l+.02)}
+const GEL={tik:[.05,()=>toon(900+Math.random()*200,.06,{v:.14})],munt:[.05,()=>{const f=1250+Math.random()*250;toon(f,.09,{v:.12,s:'square'});toon(f*1.5,.16,{v:.1,na:.05})}],
+gooi:[.09,()=>ruis(.12,1800,{v:.12,naar:600})],boog:[.09,()=>{toon(420,.08,{naar:160,v:.12});ruis(.09,3200,{v:.07})}],hak:[.09,()=>{toon(1700+Math.random()*500,.07,{v:.07,s:'square'});ruis(.06,4200,{v:.12})}],
+dood:[.06,()=>toon(260+Math.random()*90,.16,{naar:70,v:.2})],kata:[.1,()=>{ruis(.25,500,{v:.22,naar:200});toon(120,.18,{naar:60,v:.3})}],kei:[.1,()=>{toon(90,.35,{naar:35,v:.6,s:'sine'});ruis(.25,350,{v:.4,naar:90,s:'lowpass'})}],
+knal:[.08,()=>{toon(110,.45,{naar:28,v:.7,s:'sine'});ruis(.5,900,{v:.5,naar:80,s:'lowpass'})}],kras:[.2,()=>{ruis(.16,260,{v:.4,s:'lowpass'});toon(150,.12,{naar:80,v:.25})}],
+bouw:[.1,()=>{for(let i=0;i<3;i++)ruis(.06,1400,{v:.3,na:i*.09});[523,659,784].forEach((f,i)=>toon(f,.3,{v:.18,na:.2+i*.07}))}],val:[.5,()=>[330,262,196].forEach((f,i)=>toon(f,.4,{v:.25,na:i*.17,s:'sawtooth'}))],
+kracht:[.2,()=>{[392,523,784,1046].forEach((f,i)=>toon(f,.5,{v:.16,na:i*.05}));ruis(.5,700,{naar:4000,v:.14})}],brul:[.4,()=>{toon(95,.8,{naar:48,v:.4,s:'sawtooth'});ruis(.7,260,{v:.4,s:'lowpass'})}],
+hoorn:[.5,()=>{for(const[f,n,l]of[[196,0,.35],[294,.32,.8]]){toon(f,l,{v:.2,na:n,s:'sawtooth',in:.06});toon(f*1.5,l,{v:.08,na:n,s:'sawtooth',in:.06})}}],
+klik:[.03,()=>toon(520,.07,{naar:760,v:.18})],nee:[.1,()=>toon(190,.16,{naar:130,v:.25,s:'square'})],plus:[.05,()=>{toon(587,.12,{v:.2});toon(880,.2,{v:.18,na:.07})}],
+win:[1,()=>[[392,0],[523,.14],[659,.28],[784,.42],[659,.6],[1046,.74]].forEach(([f,n])=>{toon(f,.55,{v:.2,na:n,s:'sawtooth',in:.02});toon(f/2,.55,{v:.16,na:n})})],mis:[1,()=>[[294,0],[277,.25],[262,.5],[196,.75]].forEach(([f,n])=>toon(f,.7,{v:.22,na:n,s:'sawtooth',in:.03}))],ster:[.1,()=>{toon(1046,.3,{v:.2});toon(1568,.45,{v:.16,na:.06})}]};
+const LAATST={};function geluid(n){if(!AC||!OPT.geluid||AC.state!='running')return;const g=GEL[n],t=AC.currentTime;if(!g||t-(LAATST[n]||-9)<g[0])return;LAATST[n]=t;g[1]()}
+const tril=ms=>{if(OPT.tril&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
+// ---- muziek: luit in de stad, met trommels erbij in het gevecht ----
+const MU={i:0,t:0},AK=[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5],[0,3,7],[5,8,12],[-2,2,5],[0,3,7]],LIED=[12,null,15,14,12,null,10,7,8,null,12,10,8,7,8,null,15,null,19,17,15,14,15,null,14,12,10,null,14,15,17,null,19,null,15,14,12,null,14,15,17,null,20,19,17,null,15,14,17,15,14,null,10,null,14,10,12,null,null,7,12,null,null,null];
+function muziek(gevecht){if(!AC||!OPT.muziek||AC.state!='running'||document.hidden)return;const n=AC.currentTime,st=gevecht?.215:.29;if(MU.t<n-.3)MU.t=n+.05;while(MU.t<n+.25){const i=MU.i++%128,a=AK[Math.floor(i/8)%8],f=q=>(gevecht?174.6:164.8)*Math.pow(2,q/12),op=MU.t;const p=(q,v,l=.7)=>{toon(f(q),l,{op,v,uit:GM_});toon(f(q)*2,l*.4,{op,v:v*.35,uit:GM_,s:'sine'})};
+ if(i%8==0)p(a[0]-12,.7,1.4);if(i%2==0||gevecht)p(a[[0,1,2,1][i%4]],.28);const m=LIED[i%64];if(m!=null&&(i<64||gevecht||i%4==0))p(m,.5,.9);
+ if(gevecht){if(i%8==0||i%8==3||i%8==6)toon(95,.22,{op,naar:45,v:1.1,s:'sine',uit:GM_});if(i%4==2)ruis(.09,1500,{op,v:.4,uit:GM_})}MU.t+=st*(i%2?.94:1.06)}}
